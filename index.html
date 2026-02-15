@@ -201,17 +201,19 @@
         details.innerHTML = html;
     }
 
-    function logFeedback(exName, level) {
+function logFeedback(exName, level) {
         let currentWeight = userStats[exName].weight;
         let message = "";
 
         if (level === 'easy') {
-            if (exName !== "Calf Raises") {
+            if (exName !== "Calf Raises" && exName !== "Farmer's Walks") {
                 userStats[exName].weight += 2.5; 
-                message = `Easy! Increased weight to ${userStats[exName].weight} ${userStats[exName].unit}.`;
+                // THE FIX: This line resets the reps back to your starting baseline
+                userStats[exName].reps = defaultStats[exName].reps; 
+                message = `Weight up to ${userStats[exName].weight} ${userStats[exName].unit} & reps reset to ${userStats[exName].reps}!`;
             } else {
-                userStats[exName].reps += 5; 
-                message = `Easy! Increased reps for next time.`;
+                userStats[exName].reps += 5; // For bodyweight/timed stuff, just increase the target
+                message = `Easy! Increased target for next time.`;
             }
         } else if (level === 'manage') {
             userStats[exName].reps += 1; 
