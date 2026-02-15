@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My 8-Day Coach</title>
+    <style>
+        :root {
+            --bg-color: #f4f4f9; --text-color: #333; --primary-color: #007bff;
+            --rest-color: #dc3545; --gym-color: #28a745; --pool-color: #17a2b8; --card-bg: #ffffff;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color); color: var(--text-color);
+            margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center;
+        }
+        .app-container {
+            width: 100%; max-width: 450px; background: var(--card-bg);
+            border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); padding: 20px; box-sizing: border-box;
+        }
+        h1 { text-align: center; font-size: 24px; margin-top: 0; }
+        .setup-section { margin-bottom: 20px; text-align: center; }
+        input[type="date"] { padding: 10px; border-radius: 8px; border: 1px solid #ccc; width: 80%; margin-top: 10px; font-size: 16px;}
+        button {
+            padding: 12px 20px; border: none; border-radius: 8px; background-color: var(--primary-color);
+            color: white; font-size: 16px; cursor: pointer; margin-top: 10px; width: 100%;
+        }
+        .day-display { text-align: center; padding: 15px; border-radius: 12px; margin-top: 10px; font-weight: bold; font-size: 20px; }
+        .rest-day { background-color: #fadbd8; color: var(--rest-color); border: 2px solid var(--rest-color);}
+        .gym-day { background-color: #d5f5e3; color: var(--gym-color); border: 2px solid var(--gym-color);}
+        .pool-day { background-color: #d1f2eb; color: var(--pool-color); border: 2px solid var(--pool-color);}
+        
+        .workout-list { list-style-type: none; padding: 0; margin-top: 15px; }
+        .workout-list li { background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 12px; border-left: 5px solid var(--primary-color); }
+        .exercise-title { font-size: 18px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;}
+        .info-btn { cursor: pointer; background: none; border: none; font-size: 20px; padding: 0; margin: 0; width: auto; color: #007bff; }
+        .exercise-stats { font-size: 16px; color: #555; margin-bottom: 10px; display: inline-block; background: #e9ecef; padding: 5px 10px; border-radius: 5px;}
+        
+        .feedback-buttons { display: flex; gap: 8px; }
+        .feedback-buttons button { padding: 10px 5px; font-size: 13px; margin-top: 0; font-weight: bold;}
+        .btn-easy { background-color: #28a745; } .btn-manage { background-color: #ffc107; color: #333; } .btn-struggle { background-color: #dc3545; }
+        
+        /* Modal (Pop-up) Styles */
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.6); }
+        .modal-content { background-color: #fff; margin: 20% auto; padding: 20px; border-radius: 12px; width: 85%; max-width: 400px; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.3);}
+        .close-modal { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; margin-top: -10px;}
+        .close-modal:hover { color: black; }
+        #modalTitle { margin-top: 0; font-size: 20px; padding-right: 20px;}
+        #modalInstructions { font-size: 15px; line-height: 1.5; color: #444; margin-bottom: 20px; }
+        .yt-button { background-color: #ff0000; color: white; text-align: center; text-decoration: none; display: block; padding: 12px; border-radius: 8px; font-weight: bold; }
+        
+        #toast { visibility: hidden; min-width: 250px; background-color: #333; color: #fff; text-align: center; border-radius: 8px; padding: 16px; position: fixed; z-index: 1; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 15px; }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 30px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 30px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>Fitness Coach</h1>
+    
+    <div id="setupDiv" class="setup-section">
+        <p>When was your <strong>first Day Shift</strong> of this cycle?</p>
+        <input type="date" id="startDateInput">
+        <button onclick="setStartDate()">Save Start Date</button>
+    </div>
+
+    <div id="dashboardDiv" style="display:none;">
+        <p style="text-align: center; margin: 0; color: #666; font-size: 14px;" id="dateText"></p>
+        <div id="dayCard" class="day-display"></div>
+        <div id="workoutDetails"></div>
+        <button style="background-color: #6c757d; margin-top: 30px;" onclick="resetApp()">Settings: Reset Start Date</button>
+    </div>
+</div>
+
+<div id="instructionModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeModal()">&times;</span>
+        <h2 id="modalTitle">Exercise Name</h2>
+        <div id="modalInstructions">Instructions go here.</div>
+        <a id="ytLink" href="#" target="_blank" class="yt-button">▶ Watch Form Video on YouTube</a>
+    </div>
+</div>
+
+<div id="toast">Feedback saved!</div>
+
+<script>
+    // --- DATABASE: Baseline Weights ---
+    const defaultStats = {
+        "Chest Press Machine": { sets: 3, reps: 10, weight: 20, unit: "kg" },
+        "Lat Pulldown Machine": { sets: 3, reps: 10, weight: 25, unit: "kg" },
+        "Dumbbell Shoulder Press": { sets: 3, reps: 10, weight: 8, unit: "kg (each)" },
+        "Cable Tricep Pushdowns": { sets: 3, reps: 12, weight: 12.5, unit: "kg" },
+        "Dumbbell Hammer Curls": { sets: 3, reps: 12, weight: 8, unit: "kg (each)" },
+        "Leg Press Machine": { sets: 3, reps: 10, weight: 40, unit: "kg" },
+        "Seated Cable Rows": { sets: 3, reps: 10, weight: 25, unit: "kg" },
+        "Leg Curl Machine": { sets: 3, reps: 12, weight: 20, unit: "kg" },
+        "Calf Raises": { sets: 3, reps: 15, weight: 0, unit: "(Bodyweight)" },
+        "Farmer's Walks": { sets: 3, reps: 40, weight: 14, unit: "kg dumbbells (secs)" }
+    };
+
+    // --- DATABASE: Form Instructions ---
+    const exerciseInstructions = {
+        "Chest Press Machine": "1. Sit with feet flat on the floor.\n2. Adjust the seat so the handles are exactly at mid-chest level.\n3. Keep your back against the pad. Push forward smoothly, squeezing your chest.\n4. Stop just before your elbows lock out.\n5. Bring the weight back slowly under control.",
+        "Lat Pulldown Machine": "1. Sit down and secure your knees firmly under the pads.\n2. Grab the bar slightly wider than shoulder-width.\n3. Lean back just a tiny bit and keep your chest lifted.\n4. Pull the bar down towards your upper chest, squeezing your shoulder blades together.\n5. Slowly let the bar back up.",
+        "Dumbbell Shoulder Press": "1. Sit on a bench with back support to protect your lower back.\n2. Hold dumbbells at shoulder height, palms facing forward.\n3. Press them up until your arms are straight above you.\n4. Lower them slowly back to ear level.",
+        "Cable Tricep Pushdowns": "1. Attach a rope to the high cable pulley.\n2. Stand close with a slight forward lean.\n3. Pin your elbows to your ribs—they should not move during the exercise.\n4. Push the rope down until your arms are straight, spreading the rope at the bottom.\n5. Control the weight back up to chest height.",
+        "Dumbbell Hammer Curls": "1. Stand holding dumbbells by your sides, palms facing your legs.\n2. Keep your elbows glued to your sides.\n3. Curl the weights up towards your shoulders (like you are holding a hammer).\n4. Lower them slowly. Do not swing your back.",
+        "Leg Press Machine": "1. Sit with your back flat against the pad.\n2. Place feet shoulder-width apart in the middle of the platform.\n3. Push the weight up and release the safety handles.\n4. Lower the weight slowly until your knees are at a 90-degree angle.\n5. Push back up heavily through your heels (not your toes) to protect your knees.",
+        "Seated Cable Rows": "1. Sit down, place your feet on the platforms, keeping your knees slightly bent.\n2. Keep your back perfectly straight and upright.\n3. Pull the handle towards your belly button.\n4. Squeeze your shoulder blades together like you're trying to crush a walnut between them.\n5. Slowly extend your arms back out.",
+        "Leg Curl Machine": "1. Sit and adjust the machine so the pad rests comfortably just above your ankles.\n2. Keep your back flat against the seat.\n3. Curl your legs back and down, feeling the squeeze in the back of your thighs.\n4. Hold for a brief second, then raise slowly.",
+        "Calf Raises": "1. Stand on the edge of a step, holding a wall for balance, or use the leg press machine.\n2. Let your heels drop down to feel a deep stretch in your calves.\n3. Push up onto your toes as high as you possibly can.\n4. Hold the top contraction for a full second before lowering.",
+        "Farmer's Walks": "1. Pick up a heavy dumbbell in each hand.\n2. Stand perfectly tall, pull your shoulders back and down.\n3. Brace your stomach tight (like you are about to be punched).\n4. Walk smoothly and steadily for the required time, keeping your posture perfect."
+    };
+
+    let userStats = JSON.parse(localStorage.getItem('myGymStats')) || defaultStats;
+
+    const cycleData = {
+        1: { type: 'rest', title: 'Rest Day', details: '12h Day Shift. Focus on work and sleep.' },
+        2: { type: 'rest', title: 'Rest Day', details: '12h Day Shift. Complete rest.' },
+        3: { type: 'gym', title: 'Gym Day 1: Upper Body', details: 'Do this before your night shift.', 
+             exercises: ['Chest Press Machine', 'Lat Pulldown Machine', 'Dumbbell Shoulder Press', 'Cable Tricep Pushdowns', 'Dumbbell Hammer Curls'] },
+        4: { type: 'rest', title: 'Rest Day', details: '12h Night Shift. Sleep and recover.' },
+        5: { type: 'pool', title: 'Pool Day 1: Recovery', details: '20 mins steady swimming.<br><br><strong>Core Circuit (No weights):</strong><br>- Bird-Dogs: 3 x 10/side<br>- Planks: 3 x Max Hold<br>- Glute Bridges: 3 x 15' },
+        6: { type: 'gym', title: 'Gym Day 2: Lower & Posture', details: 'Protect the lower back, build the legs.', 
+             exercises: ['Leg Press Machine', 'Seated Cable Rows', 'Leg Curl Machine', 'Calf Raises', "Farmer's Walks"] },
+        7: { type: 'rest', title: 'Rest Day', details: 'Day Off. Light walking, stay active but rest the muscles.' },
+        8: { type: 'pool', title: 'Pool Day 2: Intervals', details: '5 mins warm-up.<br>Fast swim 1 length, rest 45 secs. Repeat x 8.<br>5 mins cool-down.' }
+    };
+
+    function checkSetup() {
+        const savedDate = localStorage.getItem('shiftStartDate');
+        if (savedDate) {
+            document.getElementById('setupDiv').style.display = 'none';
+            document.getElementById('dashboardDiv').style.display = 'block';
+            calculateCycle(savedDate);
+        } else {
+            document.getElementById('setupDiv').style.display = 'block';
+            document.getElementById('dashboardDiv').style.display = 'none';
+        }
+    }
+
+    function setStartDate() {
+        const dateInput = document.getElementById('startDateInput').value;
+        if (!dateInput) return alert("Please select a date!");
+        localStorage.setItem('shiftStartDate', dateInput);
+        checkSetup();
+    }
+
+    function resetApp() {
+        localStorage.removeItem('shiftStartDate');
+        checkSetup();
+    }
+
+    function calculateCycle(startDateString) {
+        const startDate = new Date(startDateString);
+        startDate.setHours(0,0,0,0);
+        const today = new Date();
+        today.setHours(0,0,0,0);
+        
+        document.getElementById('dateText').innerText = today.toDateString();
+        const diffTime = today - startDate;
+        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        let cycleDay = (diffDays % 8) + 1;
+        if (cycleDay <= 0) cycleDay += 8; 
+        displayDay(cycleDay);
+    }
+
+    function displayDay(dayNumber) {
+        const dayInfo = cycleData[dayNumber];
+        const card = document.getElementById('dayCard');
+        const details = document.getElementById('workoutDetails');
+        
+        card.className = 'day-display ' + dayInfo.type + '-day';
+        card.innerHTML = `Cycle Day ${dayNumber} / 8<br><span style="font-size: 16px; font-weight: normal;">${dayInfo.title}</span>`;
+        
+        let html = `<p style="text-align: center; color: #555;">${dayInfo.details}</p>`;
+        
+        if (dayInfo.exercises) {
+            html += `<ul class="workout-list">`;
+            dayInfo.exercises.forEach(exName => {
+                const stats = userStats[exName];
+                html += `<li>
+                            <div class="exercise-title">
+                                <span>${exName}</span>
+                                <button class="info-btn" onclick="openModal('${exName}')">ℹ️</button>
+                            </div>
+                            <span class="exercise-stats" id="stats-${exName.replace(/\s/g, '').replace(/'/g, '')}">
+                                Goal: ${stats.sets} sets x ${stats.reps} reps @ <strong>${stats.weight} ${stats.unit}</strong>
+                            </span>
+                            <div class="feedback-buttons">
+                                <button class="btn-easy" onclick="logFeedback('${exName}', 'easy')">Easy</button>
+                                <button class="btn-manage" onclick="logFeedback('${exName}', 'manage')">Manageable</button>
+                                <button class="btn-struggle" onclick="logFeedback('${exName}', 'struggle')">Struggled</button>
+                            </div>
+                         </li>`;
+            });
+            html += `</ul>`;
+        }
+        details.innerHTML = html;
+    }
+
+    function logFeedback(exName, level) {
+        let currentWeight = userStats[exName].weight;
+        let message = "";
+
+        if (level === 'easy') {
+            if (exName !== "Calf Raises") {
+                userStats[exName].weight += 2.5; 
+                message = `Easy! Increased weight to ${userStats[exName].weight} ${userStats[exName].unit}.`;
+            } else {
+                userStats[exName].reps += 5; 
+                message = `Easy! Increased reps for next time.`;
+            }
+        } else if (level === 'manage') {
+            userStats[exName].reps += 1; 
+            message = `Good work. Adding 1 rep for next time.`;
+        } else if (level === 'struggle') {
+            message = `Got it. Keeping it at ${currentWeight} ${userStats[exName].unit} to build strength.`;
+        }
+
+        localStorage.setItem('myGymStats', JSON.stringify(userStats));
+        
+        const safeId = exName.replace(/\s/g, '').replace(/'/g, '');
+        document.getElementById(`stats-${safeId}`).innerHTML = `Goal: ${userStats[exName].sets} sets x ${userStats[exName].reps} reps @ <strong>${userStats[exName].weight} ${userStats[exName].unit}</strong>`;
+
+        showToast(message);
+    }
+
+    // Modal Logic
+    function openModal(exName) {
+        document.getElementById('modalTitle').innerText = exName;
+        // Format the text with line breaks
+        document.getElementById('modalInstructions').innerHTML = exerciseInstructions[exName].replace(/\n/g, '<br><br>');
+        
+        // Create a smart YouTube search link
+        const searchQuery = encodeURIComponent(exName + ' proper form beginner');
+        document.getElementById('ytLink').href = `https://www.youtube.com/results?search_query=${searchQuery}`;
+        
+        document.getElementById('instructionModal').style.display = 'block';
+    }
+
+    function closeModal() {
+        document.getElementById('instructionModal').style.display = 'none';
+    }
+
+    // Close modal if user clicks outside of the box
+    window.onclick = function(event) {
+        const modal = document.getElementById('instructionModal');
+        if (event.target == modal) {
+            modal.style.display = "none";
+        }
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.innerText = msg;
+        toast.className = "show";
+        setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+    }
+
+    checkSetup();
+</script>
+
+</body>
+</html>
